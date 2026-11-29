@@ -9,3 +9,28 @@ An evidence-driven **Failure Mode and Effects Analysis (FMEA)** framework for id
 - **Which concrete engineering action** will materially reduce the risk?
 
 This repository applies FMEA to cloud-native services and distributed systems, treating FMEA as an **active engineering decision framework**, not a compliance spreadsheet.
+
+---
+
+## Repository Structure
+
+```text
+distributed-systems-failure-analysis/
+├── README.md                        # Failure-first FMEA philosophy and usage guide
+├── requirements.txt                 # Python dependencies
+├── models/
+│   └── java-middleware-fmea.yaml    # Synthetic Java middleware FMEA definition
+├── scripts/
+│   └── calculate_rpn.py             # CLI tool to compute RPN scores (S × O × D)
+└── patterns/
+    └── resilience4j-baseline.yaml   # Standardized circuit breaker, bulkhead & timeout defaults
+```
+
+## Quickstart
+
+Install dependencies and run the risk scorer against the synthetic Java middleware model (exits with status `1` if any failure mode scores `RPN >= 200`):
+
+```bash
+pip install -r requirements.txt
+python3 scripts/calculate_rpn.py models/java-middleware-fmea.yaml
+```
