@@ -1,0 +1,44 @@
+service_name: enterprise-middleware-gateway
+owner_team: core-platform-sre
+runtime: Java 21 / Spring Boot / OpenShift
+
+failure_modes:
+  - subsystem: HTTP Client (WebClient)
+    failure_mode: Unbounded read timeout on downstream core API call
+    effect: Worker threads block indefinitely, causing cascading thread-pool exhaustion
+    severity: 9
+    occurrence: 7
+    detection: 6
+    mitigation: Enforce 500ms connect and 2000ms read timeouts; isolate via Resilience4j Bulkhead
+
+  - subsystem: Retry Policy
+    failure_mode: Synchronous retries without exponential backoff or circuit breaking
+    effect: Retry storm multiplies traffic 3x-5x onto an already degraded downstream service
+    severity: 9
+    occurrence: 6
+    detection: 5
+    mitigation: Cap retries at 2 for idempotent 502/503/504 responses; wrap in Circuit Breaker
+
+  - subsystem: mTLS / Certificate Lifecycle
+    failure_mode: Downstream client certificate expires without automated renewal
+    effect: Immediate SSLHandshakeException across 100% of outbound transactions
+    severity: 10
+    occurrence: 3
+    detection: 7
+    mitigation: Automate renewal via cert-manager and alert at <21 days before expiry
+
+  - subsystem: JVM Heap & GC
+    failure_mode: Unbounded payload ingestion triggers Stop-The-World GC or OOMKilled
+    effect: Kubernetes liveness probe kills pod mid-flight, dropping active transactions
+    severity: 8
+    occurrence: 5
+    detection: 5
+    mitigation: Set -XX:MaxRAMPercentage=75.0, cap gateway payload size, separate /livez and /readyz
+
+  - subsystem: HikariCP Connection Pool
+    failure_mode: Downstream DB lock contention exhausts maximum-pool-size
+    effect: Incoming threads stall on connectionTimeout, spiking p99 latency and HTTP 503s
+    severity: 9
+    occurrence: 5
+    detection: 4
+    mitigation: Set connection-timeout to 1000ms, enable leak detection, alert at >80% pool usage
